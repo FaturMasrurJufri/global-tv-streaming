@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GlobalTV Stream v2.1 — TV Digital Dunia Anti-CORS</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            emeraldDeep: '#061510',
+            emeraldCard: '#0c241c',
+            emeraldHover: '#113026',
+            goldMain: '#d4af37',
+            goldLight: '#f1d37a',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- HLS.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+
+  <style>
+    /* Custom scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #061510;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1a4738;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #d4af37;
+    }
+
+    /* Animasi pulsing green dot */
+    @keyframes pulseDot {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      }
+      50% {
+        transform: scale(1.15);
+        opacity: 0.9;
+        box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
+      }
+    }
+    .pulse-green {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+
+    /* Gradien emas metalik untuk judul */
+    .text-gold-gradient {
+      background: linear-gradient(135deg, #f1d37a 0%, #d4af37 60%, #b58d22 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* ========== MODE LAYAR PENUH HORIZONTAL & PAKSA PUTAR 90° ========== */
+    body.css-landscape-active {
+      overflow: hidden !important;
+      touch-action: none;
+    }
+
+    body.css-landscape-active #player-stage {
+      position: fixed !important;
+      top: 50% !important;
+      left: 50% !important;
+      width: 100dvh !important;
+      height: 100dvw !important;
+      transform: translate(-50%, -50%) rotate(90deg) !important;
+      z-index: 9999 !important;
+      background: #000 !important;
+      border-radius: 0 !important;
+      border: none !important;
+      max-width: none !important;
+      max-height: none !important;
+      aspect-ratio: auto !important;
+    }
+
+    body.css-landscape-active.css-landscape-flipped #player-stage {
+      transform: translate(-50%, -50%) rotate(-90deg) !important;
+    }
+
+    #player-stage:fullscreen,
+    #player-stage:-webkit-full-screen {
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      max-height: none !important;
+      border-radius: 0 !important;
+      border: none !important;
+      background: #000 !important;
+      aspect-ratio: auto !important;
+    }
+
+    body.css-landscape-active #ytFrame,
+    body.css-landscape-active #hlsVideo,
+    #player-stage:fullscreen #ytFrame,
+    #player-stage:fullscreen #hlsVideo,
+    #player-stage:-webkit-full-screen #ytFrame,
+    #player-stage:-webkit-full-screen #hlsVideo {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: contain !important;
+    }
+
+    /* Responsif alami saat HP diputar miring (Landscape) di browser biasa */
+    @media (orientation: landscape) and (max-height: 540px) {
+      header > div {
+        padding-top: 0.25rem !important;
+        padding-bottom: 0.25rem !important;
+      }
+      #tvPlayerSection {
+        padding: 0.25rem !important;
+      }
+      #player-stage {
+        height: calc(100dvh - 52px);
+        aspect-ratio: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#061510] text-emerald-50 font-sans min-h-screen flex flex-col selection:bg-[#d4af37]/30 selection:text-[#f1d37a]">
+
+  <!-- ==================== HEADER (RINGKAS MOBILE-FIRST) ==================== -->
+  <header class="sticky top-0 z-30 bg-[#061510]/95 backdrop-blur-md border-b border-[#d4af37]/25 shadow-lg shadow-black/40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand & Badge Developer -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#d4af37] to-[#8a6c16] flex items-center justify-center shadow-md shadow-[#d4af37]/20 shrink-0">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 text-[#061510]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="2" y="7" width="20" height="13" rx="2.5"></rect>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 2l-5 5-5-5"></path>
+            <circle cx="17.5" cy="11.5" r="1" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-gold-gradient leading-none">
+              GlobalTV Stream
+            </h1>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#0c241c] border border-[#d4af37]/30 text-emerald-100">
+              <span class="w-1.5 h-1.5 rounded-full bg-green-400 pulse-green inline-block"></span>
+              developer : fatur62
+            </span>
+          </div>
+          <p class="text-[10px] sm:text-xs text-emerald-300/80 font-medium mt-0.5 truncate">
+            TV Digital Dunia Anti-CORS
+          </p>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Header -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="btnReadme"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-[#0c241c] hover:bg-[#113026] text-[#f1d37a] border border-[#d4af37]/30 transition-all active:scale-95"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span>Baca Saya</span>
+        </button>
+
+        <button
+          id="btnShareWA"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-gradient-to-r from-[#d4af37] to-[#f1d37a] hover:brightness-110 text-[#061510] shadow-md shadow-[#d4af37]/20 transition-all active:scale-95"
+        >
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12.031 2C6.51 2 2.02 6.49 2.02 12.011c0 1.76.46 3.48 1.335 4.996L2 22l5.134-1.347a9.96 9.96 0 004.897 1.278h.004c5.52 0 10.01-4.49 10.01-10.012C22.045 6.49 17.552 2 12.031 2zm5.826 14.155c-.246.693-1.43 1.326-1.976 1.408-.506.076-1.157.108-1.868-.118-.43-.137-.983-.32-1.693-.627-2.978-1.287-4.922-4.294-5.07-4.492-.148-.198-1.21-1.61-1.21-3.071 0-1.462.766-2.181 1.038-2.478.272-.297.594-.371.792-.371.198 0 .396.002.569.01.183.01.428-.07.67.513.247.594.841 2.055.915 2.204.074.148.124.321.025.519-.099.198-.148.321-.297.495-.148.173-.312.387-.445.52-.148.148-.303.309-.13.606.173.297.77 1.27 1.653 2.057 1.136 1.013 2.094 1.327 2.391 1.475.297.148.47.124.643-.074.173-.198.742-.866.94-1.163.198-.297.396-.247.668-.148.272.099 1.732.817 2.029.965.297.148.495.222.569.346.074.124.074.718-.173 1.411z"/>
+          </svg>
+          <span>Bagikan WA</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-1.5 sm:px-6 py-2.5 sm:py-5 space-y-4">
+
+    <!-- ========== BAGIAN ATAS: LAYAR TV TERINTEGRASI & BAR SEDANG DIPUTAR ========== -->
+    <section id="tvPlayerSection" class="bg-[#0c241c] rounded-2xl border border-[#d4af37]/25 p-1.5 sm:p-4 shadow-2xl shadow-black/40 space-y-3">
+
+      <!-- Bingkai Layar TV (#player-stage: Mendukung Native Fullscreen & CSS Putar 90°) -->
+      <div id="player-stage" class="relative w-full aspect-video bg-black overflow-hidden rounded-xl border border-[#d4af37]/30 flex items-center justify-center">
+
+        <!-- Floating Mini Control Bar (Hanya muncul saat Layar Penuh / Putar 90°) -->
+        <div
+          id="fsFloatingBar"
+          class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#061510]/85 hover:bg-[#061510]/95 backdrop-blur-md border border-[#d4af37]/40 shadow-2xl max-w-[94%]"
+        >
+          <span id="fsChannelName" class="text-[11px] sm:text-xs font-bold text-[#f1d37a] truncate max-w-[110px] sm:max-w-[200px] pl-1">
+            KOMPASTV
+          </span>
+
+          <div class="h-4 w-px bg-[#d4af37]/30 mx-0.5 shrink-0"></div>
+
+          <button
+            id="fsBtnPrev"
+            type="button"
+            title="Channel Sebelumnya"
+            class="px-2 py-1 rounded-full text-xs font-bold bg-[#113026] hover:bg-[#194537] text-emerald-100 active:scale-95 shrink-0"
+          >
+            ‹
+          </button>
+          <button
+            id="fsBtnNext"
+            type="button"
+            title="Channel Berikutnya"
+            class="px-2 py-1 rounded-full text-xs font-bold bg-[#113026] hover:bg-[#194537] text-emerald-100 active:scale-95 shrink-0"
+          >
+            ›
+          </button>
+
+          <button
+            id="fsBtnFlip"
+            type="button"
+            title="Balik Arah 90° / -90°"
+            class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#113026] hover:bg-[#194537] text-[#f1d37a] border border-[#d4af37]/30 active:scale-95 shrink-0"
+          >
+            ↻ Balik
+          </button>
+
+          <button
+            id="fsBtnHideBar"
+            type="button"
+            title="Sembunyikan bar kontrol"
+            class="px-2 py-1 rounded-full text-[11px] font-semibold text-emerald-300/80 hover:text-white shrink-0"
+          >
+            Sembunyikan
+          </button>
+
+          <button
+            id="fsBtnExit"
+            type="button"
+            title="Keluar Layar Penuh"
+            class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-600 hover:bg-red-500 text-white shadow-md active:scale-95 shrink-0"
+          >
+            ✕ Keluar
+          </button>
+        </div>
+
+        <!-- Tombol Kecil untuk Menampilkan Kembali Bar Kontrol di Layar Penuh -->
+        <button
+          id="fsShowBarBtn"
+          type="button"
+          class="hidden absolute top-2.5 right-2.5 z-30 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-[#061510]/80 hover:bg-[#061510] text-[#f1d37a] border border-[#d4af37]/40 backdrop-blur-md shadow-lg active:scale-95"
+        >
+          ☰ Kontrol
+        </button>
+
+        <!-- Engine 1: YouTube Live Embed (Tab 1) -->
+        <iframe
+          id="ytFrame"
+          class="w-full h-full"
+          src=""
+          title="GlobalTV Stream YouTube Live Player"
+          frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+          webkitallowfullscreen
+          mozallowfullscreen
+        ></iframe>
+
+        <!-- Engine 2: HLS.js Video Player (Tab 2) -->
+        <video
+          id="hlsVideo"
+          class="hidden w-full h-full object-contain bg-black"
+          controls
+          playsinline
+        ></video>
+
+        <!-- Pill Aktifkan Suara (Muncul jika HLS autoplay berjalan dalam mode bisu) -->
+        <button
+          id="btnUnmute"
+          type="button"
+          class="hidden absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#d4af37] hover:bg-[#f1d37a] text-[#061510] shadow-lg shadow-black/60 transition-all active:scale-95"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+          </svg>
+          <span>Aktifkan Suara</span>
+        </button>
+
+        <!-- Overlay Loading HLS (Ketat di dalam bingkai video) -->
+        <div
+          id="hlsLoadingOverlay"
+          class="hidden absolute inset-0 bg-[#061510]/85 backdrop-blur-sm flex flex-col items-center justify-center gap-2 p-3 z-10 pointer-events-none"
+        >
+          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full border-4 border-[#d4af37]/25 border-t-[#f1d37a] animate-spin"></div>
+          <p class="text-xs sm:text-sm font-medium text-[#f1d37a] text-center">Memuat siaran HLS...</p>
+        </div>
+
+        <!-- Overlay Error HLS (Ketat di dalam bingkai video, anti-clipping di HP) -->
+        <div
+          id="hlsErrorOverlay"
+          class="hidden absolute inset-0 bg-[#061510]/95 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-5 text-center overflow-y-auto z-20"
+        >
+          <div class="w-8 h-8 rounded-xl bg-red-500/15 border border-red-400/30 flex items-center justify-center mb-1.5 shrink-0">
+            <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+            </svg>
+          </div>
+          <h3 class="text-xs sm:text-sm font-bold text-[#f1d37a]">Stream HLS Gagal Diputar</h3>
+          <p id="hlsErrorReason" class="text-xs sm:text-sm text-emerald-100/80 max-w-md mt-1 leading-snug line-clamp-2">
+            Diblokir CORS browser, protokol HTTP, atau siaran sedang offline. Aktifkan Proxy Anti-CORS di bawah.
+          </p>
+          <p id="autoSkipNotice" class="hidden text-[11px] font-semibold text-amber-300 mt-1"></p>
+
+          <div class="flex flex-wrap justify-center gap-1.5 sm:gap-2 mt-2.5">
+            <button
+              id="btnHlsRetry"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#d4af37] hover:bg-[#f1d37a] text-[#061510] transition-all active:scale-95"
+            >
+              Coba Lagi
+            </button>
+            <button
+              id="btnHlsErrorNext"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#113026] hover:bg-[#194537] text-emerald-100 border border-[#d4af37]/30 transition-all active:scale-95"
+            >
+              Channel Berikutnya
+            </button>
+            <button
+              id="btnCopyStreamUrl"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0c241c] hover:bg-[#113026] text-emerald-200 border border-[#d4af37]/30 transition-all active:scale-95"
+            >
+              Salin Link Stream
+            </button>
+            <button
+              id="btnOpenProxyGuideFromError"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0c241c] hover:bg-[#113026] text-[#f1d37a] border border-[#d4af37]/30 transition-all active:scale-95"
+            >
+              Pasang Proxy Gratis
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Layar Penuh Horizontal & Paksa Putar 90° (Mudah Diketuk di HP) -->
+      <div class="grid grid-cols-2 gap-2 px-1 sm:px-0">
+        <button
+          id="btnNativeFs"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-[#d4af37] to-[#f1d37a] hover:brightness-110 text-[#061510] shadow-md shadow-[#d4af37]/20 transition-all active:scale-95"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"></path>
+          </svg>
+          <span class="truncate">Layar Penuh (Horizontal)</span>
+        </button>
+
+        <button
+          id="btnCssLandscape"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#113026] hover:bg-[#194537] text-[#f1d37a] border border-[#d4af37]/40 transition-all active:scale-95"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+          </svg>
+          <span class="truncate">Putar 90° (Paksa Horizontal)</span>
+        </button>
+      </div>
+
+      <!-- Bar "Sedang Diputar" Terpadu -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
+        <!-- Info Channel Aktif -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-[#061510] border border-[#d4af37]/30 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-[#d4af37]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <rect x="2" y="7" width="20" height="13" rx="2"></rect>
+              <path d="M17 2l-5 5-5-5"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] uppercase tracking-wider font-bold text-[#d4af37]">Sedang Diputar</span>
+              <span
+                id="modeBadge"
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-400/30"
+              >
+                YOUTUBE LIVE
+              </span>
+              <span
+                id="regionCategoryBadge"
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#061510] text-emerald-200 border border-[#d4af37]/25 truncate max-w-[160px]"
+              >
+                Indonesia • Berita
+              </span>
+            </div>
+            <h2 id="nowPlayingTitle" class="text-sm sm:text-base font-bold text-white truncate mt-0.5">
+              KOMPASTV
+            </h2>
+          </div>
+        </div>
+
+        <!-- Kontrol Player Terpadu -->
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <!-- Kontrol Khusus YouTube Mode -->
+          <div id="ytControlsGroup" class="flex items-center gap-1.5">
+            <button
+              id="btnYtReload"
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-[#061510] hover:bg-[#113026] text-emerald-100 border border-[#d4af37]/30 transition-all active:scale-95"
+              title="Muat ulang siaran YouTube"
+            >
+              <svg class="w-3.5 h-3.5 text-[#d4af37]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+              </svg>
+              <span>Muat Ulang</span>
+            </button>
+            <a
+              id="btnOpenYtExternal"
+              href="https://www.youtube.com/channel/UC5BMIWZe9isJXLZZWPWvBlg/live"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-[#061510] hover:bg-[#113026] text-[#f1d37a] border border-[#d4af37]/30 transition-all active:scale-95"
+              title="Buka di YouTube jika siaran sementara tidak bisa di-embed"
+            >
+              <span>Buka di YouTube</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+              </svg>
+            </a>
+          </div>
+
+          <!-- Kontrol Khusus HLS Mode -->
+          <div id="hlsControlsGroup" class="hidden flex items-center gap-1.5 flex-wrap">
+            <div class="relative">
+              <select
+                id="qualitySelect"
+                aria-label="Pilih kualitas resolusi HLS"
+                class="appearance-none bg-[#061510] text-emerald-100 text-xs font-medium pl-2.5 pr-7 py-2 rounded-xl border border-[#d4af37]/30 focus:outline-none focus:border-[#f1d37a] cursor-pointer"
+              >
+                <option value="-1">Kualitas: Auto</option>
+              </select>
+              <svg class="w-3.5 h-3.5 text-[#d4af37] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+              </svg>
+            </div>
+
+            <label
+              class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#061510] border border-[#d4af37]/25 cursor-pointer select-none text-xs font-medium text-emerald-100"
+              title="Otomatis pindah channel jika error (maks 5x beruntun)"
+            >
+              <input id="toggleAutoSkip" type="checkbox" class="accent-[#d4af37] w-3.5 h-3.5 rounded cursor-pointer" />
+              <span>Auto-Skip</span>
+            </label>
+          </div>
+
+          <!-- Tombol Favorit Terpadu -->
+          <button
+            id="btnToggleFav"
+            type="button"
+            title="Simpan ke Favorit"
+            class="p-2 rounded-xl bg-[#061510] hover:bg-[#113026] border border-[#d4af37]/30 text-emerald-200 transition-all active:scale-95"
+          >
+            <svg id="favStarIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
+            </svg>
+          </button>
+
+          <!-- Tombol Prev & Next Terpadu -->
+          <div class="inline-flex rounded-xl overflow-hidden border border-[#d4af37]/30 bg-[#061510]">
+            <button
+              id="btnPrev"
+              type="button"
+              title="Channel Sebelumnya"
+              class="px-2.5 py-2 hover:bg-[#113026] text-emerald-100 transition-colors active:scale-95 border-r border-[#d4af37]/20"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+              </svg>
+            </button>
+            <button
+              id="btnNext"
+              type="button"
+              title="Channel Berikutnya"
+              class="px-2.5 py-2 hover:bg-[#113026] text-emerald-100 transition-colors active:scale-95"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Catatan Ringkas Mode YouTube -->
+      <p id="ytFallbackNote" class="text-[11px] text-emerald-300/75 border-t border-[#d4af37]/15 pt-2">
+        Tips: Jika siaran YouTube sementara jeda atau dibatasi embed oleh stasiun TV, klik <strong>Muat Ulang</strong> atau <strong>Buka di YouTube</strong>.
+      </p>
+    </section>
+
+    <!-- ========== PENGALIH 2-TAB MODE TERINTEGRASI ========== -->
+    <div class="bg-[#0c241c] p-1.5 rounded-2xl border border-[#d4af37]/25 grid grid-cols-2 gap-1.5 shadow-lg">
+      <button
+        id="tabModeYt"
+        type="button"
+        class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-[#d4af37] to-[#f1d37a] text-[#061510] shadow-md"
+      >
+        <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+        </svg>
+        <span class="truncate">TV Live Bebas CORS</span>
+      </button>
+
+      <button
+        id="tabModeHls"
+        type="button"
+        class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 text-emerald-200 hover:bg-[#113026]"
+      >
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z"></path>
+        </svg>
+        <span class="truncate">IPTV M3U + Proxy</span>
+      </button>
+    </div>
+
+    <!-- ==================== PANEL TAB 1: TV LIVE BEBAS CORS (YOUTUBE) ==================== -->
+    <section id="panelYt" class="bg-[#0c241c] rounded-2xl border border-[#d4af37]/20 p-3.5 sm:p-5 shadow-xl space-y-4">
+      <!-- Bar Pencarian & Tombol Tambah Channel YouTube -->
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-between items-stretch sm:items-center">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+          <input
+            id="ytSearchInput"
+            type="text"
+            placeholder="Cari channel TV YouTube Live..."
+            class="w-full bg-[#061510] text-emerald-50 placeholder-emerald-400/50 text-xs sm:text-sm pl-9 pr-3 py-2.5 rounded-xl border border-[#d4af37]/25 focus:outline-none focus:border-[#f1d37a]"
+          />
+        </div>
+
+        <button
+          id="btnToggleAddYt"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#113026] hover:bg-[#194537] text-[#f1d37a] border border-[#d4af37]/35 transition-all active:scale-95 shrink-0"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+          </svg>
+          <span>Tambah Channel YouTube</span>
+        </button>
+      </div>
+
+      <!-- Form Collapsible Tambah Channel YouTube -->
+      <form
+        id="addYtForm"
+        class="hidden bg-[#061510] rounded-xl border border-[#d4af37]/30 p-3.5 space-y-3"
+      >
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs sm:text-sm font-bold text-[#f1d37a]">Tambah Siaran YouTube Live Kustom</h3>
+          <button id="btnCancelAddYt" type="button" class="text-xs text-emerald-300/70 hover:text-white">Tutup</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input
+            id="newYtName"
+            type="text"
+            required
+            placeholder="Nama Channel (cth: Metro TV)"
+            class="bg-[#0c241c] text-emerald-50 placeholder-emerald-400/50 text-xs sm:text-sm px-3 py-2 rounded-xl border border-[#d4af37]/25 focus:outline-none focus:border-[#f1d37a]"
+          />
+          <select
+            id="newYtRegion"
+            class="bg-[#0c241c] text-emerald-100 text-xs sm:text-sm px-3 py-2 rounded-xl border border-[#d4af37]/25 focus:outline-none focus:border-[#f1d37a]"
+          >
+            <option value="Indonesia">Indonesia</option>
+            <option value="Asia">Asia</option>
+            <option value="Eropa">Eropa</option>
+            <option value="Global">Global</option>
+            <option value="Timur Tengah">Timur Tengah</option>
+          </select>
+          <input
+            id="newYtInput"
+            type="text"
+            required
+            placeholder="URL YouTube / Channel ID (UC...) / Video ID"
+            class="bg-[#0c241c] text-emerald-50 placeholder-emerald-400/50 text-xs sm:text-sm px-3 py-2 rounded-xl border border-[#d4af37]/25 focus:outline-none focus:border-[#f1d37a]"
+          />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[11px] text-emerald-300/75">
+            Mendukung <code>youtube.com/watch?v=...</code>, <code>youtu.be/...</code>, <code>youtube.com/live/...</code>, <code>youtube.com/channel/UC...</code>, atau ID langsung.
+          </p>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-[#d4af37] hover:bg-[#f1d37a] text-[#061510] transition-all active:scale-95"
+          >
+            Simpan & Putar
+          </button>
+        </div>
+      </form>
+
+      <!-- Filter Pills Wilayah YouTube -->
+      <div id="ytRegionPills" class="flex flex-wrap gap-1.5 sm:gap-2">
+        <!-- Dirender oleh JS -->
+      </div>
+
+      <!-- Grid Daftar Channel YouTube -->
+      <div id="ytChannelGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <!-- Dirender oleh JS -->
+      </div>
+    </section>
+
+    <!-- ==================== PANEL TAB 2: IPTV M3U + PROXY (HLS.JS) ==================== -->
+    <section id="panelHls" class="hidden space-y-4">
+
+      <!-- Kartu Konfigurasi Proxy Anti-CORS (Cloudflare Workers) -->
+      <div class="bg-[#0c241c] rounded-2xl border border-[#d4af37]/30 p-3.5 sm:p-5 shadow-xl space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-xs sm:text-sm font-bold text-[#f1d37a] flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-[#d4af37]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+              </svg>
+              Proxy Anti-CORS (Cloudflare Workers)
+            </h3>
+            <span
+              id="proxyStatusBadge"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30"
+            >
+              Langsung (Rawan CORS)
+            </span>
+          </div>
+
+          <button
+            id="btnShowWorkerModal"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#113026] hover:bg-[#194537] text-[#f1d37a] border border-[#d4af37]/35 transition-all active:scale-95"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+            </svg>
+            <span>Lihat & Salin Kode Proxy Gratis (Cloudflare Worker)</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+          <input
+            id="proxyUrlInput"
+            type="url"
+            placeholder="https://iptv-proxy.akunmu.workers.dev/?url="
+            class="flex-1 bg-[#061510] text-emerald-50 placeholder-emerald-400/50 text-xs sm:text-sm px-3 py-2 rounded-xl border border-[#d4af37]/25 focus:outline-none focus:border-[#f1d37a]"
+          />
+          <button
+            id="btnToggleProxy"
+            type="button"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#d4af37] hover:bg-[#f1d37a] text-[#061510] transition-all active:scale-95 shrink-0"
+          >
+            Aktifkan Proxy
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid Sumber Playlist & Daftar Channel HLS -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Kiri: Sumber Playlist M3U -->
+        <div class="lg:col-span-5 bg-[#0c241c] rounded-2xl border border-[#d4af37]/20 p-3.5 sm:p-4 shadow-xl space-y-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="text-xs sm:text-sm font-bold text-[#f1d37a]">Playlist M3U (iptv-org & Kustom)</h3>
+            <span id="hlsSourceLabel" class="text-[11px] text-emerald-300/80 font-medium">Belum dimuat</span>
+          </div>
+
+          <!-- Preset Playlist -->
+          <div id="hlsPresetButtons" class="flex flex-wrap gap-1.5">
+            <!-- Dirender oleh JS -->
+          </div>
+
+          <!-- Muat URL M3U Kustom -->
+          <div class="space-y-2 pt-2 border-t border-[#d4af37]/15">
+            <div class="flex gap-2">
+              <input
+                id="customM3uInput"
+                type="url"
+                placeholder="Tempel link playlist .m3u / .m3u8..."
+                class="flex-1 min-w-0 bg-[#061510] text-emerald-50 placeholder-emerald-400/50 text-xs px-3 py-2 rounded-xl border border-[#d4af37]/25 focus:outline-none focus:border-[#f1d37a]"
+              />
+              <button
+                id="btnLoadCustomM3u"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#d4af37] hover:bg-[#f1d37a] text-[#061510] shrink-0 transition-all active:scale-95"
+              >
+                Muat
+              </button>
+            </div>
+
+            <!-- Upload File Lokal -->
+            <label
+              for="localM3uFile"
+              class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-[#113026] hover:bg-[#194537] text-[#f1d37a] border border-dashed border-[#d4af37]/40 cursor-pointer transition-all"
+            >
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+              </svg>
+              <span>Upload File Lokal (.m3u / .m3u8)</span>
+            </label>
+            <input id="localM3uFile" type="file" accept=".m3u,.m3u8,text/plain" class="hidden" />
+          </div>
+        </div>
+
+        <!-- Kanan: Daftar Channel HLS -->
+        <div class="lg:col-span-7 bg-[#0c241c] rounded-2xl border border-[#d4af37]/20 shadow-xl flex flex-col overflow-hidden">
+          <!-- Filter Daftar HLS -->
+          <div class="p-3.5 border-b border-[#d4af37]/15 space-y-2.5">
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#061510] border border-[#d4af37]/20">
+              <button
+                id="hlsTabAll"
+                type="button"
+                class="py-1.5 rounded-lg text-xs font-bold transition-all bg-[#d4af37] text-[#061510]"
+              >
+                Semua (<span id="hlsCountAll">0</span>)
+              </button>
+              <button
+                id="hlsTabFav"
+                type="button"
+                class="py-1.5 rounded-lg text-xs font-bold transition-all text-emerald-200 hover:text-white"
+              >
+                Favorit (<span id="hlsCountFav">0</span>)
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <div class="relative flex-1">
+                <svg class="w-4 h-4 text-emerald-400/70 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                <input
+                  id="hlsSearchInput"
+                  type="text"
+                  placeholder="Cari channel M3U..."
+                  class="w-full bg-[#061510] text-emerald-50 placeholder-emerald-400/50 text-xs pl-9 pr-3 py-2 rounded-xl border border-[#d4af37]/25 focus:outline-none focus:border-[#f1d37a]"
+                />
+              </div>
+
+              <select
+                id="hlsCategorySelect"
+                class="bg-[#061510] text-emerald-100 text-xs px-3 py-2 rounded-xl border border-[#d4af37]/25 focus:outline-none focus:border-[#f1d37a]"
+              >
+                <option value="ALL">Semua Kategori</option>
+              </select>
+
+              <label
+                class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#061510] border border-[#d4af37]/25 cursor-pointer select-none text-[11px] font-semibold text-emerald-100 shrink-0"
+              >
+                <input id="toggleHttpsOnly" type="checkbox" class="accent-[#d4af37] w-3.5 h-3.5 rounded cursor-pointer" />
+                <span>Hanya HTTPS</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- List Channel HLS -->
+          <div id="hlsChannelList" class="p-2.5 space-y-1.5 max-h-[420px] overflow-y-auto">
+            <!-- Dirender oleh JS -->
+          </div>
+
+          <!-- Pagination Load More -->
+          <div id="hlsLoadMoreWrap" class="hidden p-3 border-t border-[#d4af37]/15 bg-[#061510]/60">
+            <button
+              id="btnHlsLoadMore"
+              type="button"
+              class="w-full py-2 rounded-xl text-xs font-bold bg-[#113026] hover:bg-[#194537] text-[#f1d37a] border border-[#d4af37]/30 transition-all active:scale-95"
+            >
+              Tampilkan Lebih Banyak
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL BACA SAYA ==================== -->
+  <div
+    id="readmeModal"
+    class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-[#0c241c] border border-[#d4af37]/35 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#d4af37]/20 flex items-center justify-between bg-[#061510]/80">
+        <h3 class="text-sm sm:text-base font-bold text-[#f1d37a]">Panduan Hybrid Anti-CORS & Lisensi</h3>
+        <button id="btnCloseReadme" type="button" class="p-1.5 rounded-lg text-emerald-300 hover:text-white hover:bg-[#113026]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+        <section class="space-y-1.5">
+          <h4 class="font-bold text-[#f1d37a]">Tips Layar Penuh Horizontal di HP</h4>
+          <p class="text-emerald-200/90">
+            • <strong>Layar Penuh (Horizontal):</strong> Mengaktifkan Fullscreen bawaan browser dan mengunci posisi layar mendatar. Jika diblokir oleh WebView/preview, otomatis beralih ke Mode Putar 90°.
+          </p>
+          <p class="text-emerald-200/90">
+            • <strong>Putar 90° (Paksa Horizontal):</strong> Memutar layar TV 90° penuh secara instan meskipun fitur <em>Auto-Rotate</em> di HP sedang mati. Gunakan tombol <strong>↻ Balik</strong> di bar atas jika posisi port charger ingin di sisi sebaliknya.
+          </p>
+        </section>
+
+        <section class="space-y-1.5">
+          <h4 class="font-bold text-[#f1d37a]">Arsitektur Hybrid Anti-CORS</h4>
+          <p class="text-emerald-200/90">
+            <strong>1. Tab TV Live Bebas CORS (YouTube Live):</strong> Memutar siaran resmi 24/7 dari stasiun TV Indonesia & Dunia langsung di dalam bingkai layar aplikasi tanpa pernah terblokir CORS browser. Anda juga bisa menambahkan channel YouTube Live sendiri.
+          </p>
+          <p class="text-emerald-200/90">
+            <strong>2. Tab IPTV M3U + Proxy (hls.js):</strong> Memutar ribuan siaran publik `.m3u/.m3u8` dari <em>iptv-org</em> atau file lokal. Untuk menembus blokir CORS browser agar tetap tampil di dalam aplikasi, cukup pasang Proxy gratis di <strong>Cloudflare Workers</strong> (panduan & kode lengkap tersedia di Tab 2).
+          </p>
+        </section>
+
+        <section class="bg-[#061510] p-3.5 rounded-xl border border-[#d4af37]/20 space-y-1">
+          <h4 class="font-bold text-[#f1d37a]">Catatan Legalitas (Free-to-Air)</h4>
+          <p class="text-emerald-200/85">
+            GlobalTV Stream adalah pemutar media sisi klien yang tidak meng-hosting atau mendistribusikan ulang video. Gunakan khusus untuk siaran publik resmi <strong>Free-to-Air (FTA)</strong> yang legal.
+          </p>
+        </section>
+
+        <section class="space-y-1.5">
+          <h4 class="font-bold text-[#f1d37a]">MIT License</h4>
+          <pre class="bg-[#061510] p-3.5 rounded-xl border border-[#d4af37]/20 text-[11px] text-emerald-200/80 whitespace-pre-wrap font-mono leading-relaxed">MIT License
+
+Copyright (c) 2026 fatur62
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+        </section>
+      </div>
+
+      <div class="px-5 py-3 border-t border-[#d4af37]/20 bg-[#061510]/80 flex justify-end">
+        <button id="btnCloseReadmeFooter" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#d4af37] hover:bg-[#f1d37a] text-[#061510]">
+          Mengerti
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PANDUAN & KODE CLOUDFLARE WORKER ==================== -->
+  <div
+    id="workerModal"
+    class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-[#0c241c] border border-[#d4af37]/35 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#d4af37]/20 flex items-center justify-between bg-[#061510]/80">
+        <h3 class="text-sm sm:text-base font-bold text-[#f1d37a]">Pasang Proxy Anti-CORS Gratis (Cloudflare Workers)</h3>
+        <button id="btnCloseWorker" type="button" class="p-1.5 rounded-lg text-emerald-300 hover:text-white hover:bg-[#113026]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-emerald-100/90">
+        <!-- 4 Langkah Deploy -->
+        <ol class="list-decimal pl-5 space-y-1.5 text-emerald-200/90">
+          <li>Buka <strong>dash.cloudflare.com</strong> dan daftar/masuk akun gratis (kuota <strong>100.000 request/hari gratis</strong>, tanpa kartu kredit).</li>
+          <li>Pilih menu <strong>Workers & Pages</strong> → klik <strong>Create</strong> → <strong>Create Worker</strong> → beri nama (misal: <code>iptv-proxy</code>) lalu klik <strong>Deploy</strong>.</li>
+          <li>Klik <strong>Edit code</strong>, hapus kode bawaan, tempel kode di bawah ini, lalu klik <strong>Deploy</strong> lagi.</li>
+          <li>Salin alamat Worker Anda dan tambahkan <code>/?url=</code> di belakangnya (contoh: <code>https://iptv-proxy.akunmu.workers.dev/?url=</code>), lalu tempel di kolom Proxy pada Tab 2 dan klik <strong>Aktifkan Proxy</strong>.</li>
+        </ol>
+
+        <!-- Kode Worker -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#f1d37a]">worker.js (Siap Pakai + Rewrite M3U8)</span>
+            <button
+              id="btnCopyWorkerCode"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#d4af37] hover:bg-[#f1d37a] text-[#061510] transition-all active:scale-95"
+            >
+              Salin Kode Worker
+            </button>
+          </div>
+          <pre id="workerCodeBlock" class="bg-[#061510] p-3.5 rounded-xl border border-[#d4af37]/25 text-[11px] text-emerald-200 overflow-x-auto font-mono leading-relaxed"></pre>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-[#d4af37]/20 bg-[#061510]/80 flex justify-end">
+        <button id="btnCloseWorkerFooter" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#113026] hover:bg-[#194537] text-[#f1d37a] border border-[#d4af37]/30">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs sm:max-w-sm"></div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    /**
+     * GlobalTV Stream v2 — Hybrid Anti-CORS
+     * Layar TV selalu terintegrasi di dalam aplikasi:
+     * - Mode 1: YouTube Live Embed (Bebas CORS 100%)
+     * - Mode 2: IPTV M3U + hls.js dengan dukungan Cloudflare Workers CORS Proxy
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. DATA TERVERIFIKASI: 10 STASIUN TV YOUTUBE LIVE 24/7
+      // =========================================================================
+      const BUILTIN_YT_CHANNELS = [
+        { id: 'yt_kompas', name: 'KOMPASTV', region: 'Indonesia', category: 'Berita', ytType: 'channel', ytId: 'UC5BMIWZe9isJXLZZWPWvBlg' },
+        { id: 'yt_cnnid', name: 'CNN Indonesia', region: 'Indonesia', category: 'Berita', ytType: 'channel', ytId: 'UCKII0Ml9S5wneKbHswmUrIQ' },
+        { id: 'yt_tvone', name: 'tvOneNews', region: 'Indonesia', category: 'Berita', ytType: 'channel', ytId: 'UCER4rvDnRBPr_ncYW4UCZjg' },
+        { id: 'yt_aje', name: 'Al Jazeera English', region: 'Global', category: 'Berita Dunia', ytType: 'channel', ytId: 'UCNye-wNBqNL5ZzHSJj3l8Bg' },
+        { id: 'yt_dw', name: 'DW News', region: 'Eropa', category: 'Berita Dunia', ytType: 'channel', ytId: 'UCknLrEdhRCp1aegoMqRaCZg' },
+        { id: 'yt_f24', name: 'France 24 English', region: 'Eropa', category: 'Berita Dunia', ytType: 'channel', ytId: 'UCQfwfsi5VrQ8yKZ-UWmAEFg' },
+        { id: 'yt_sky', name: 'Sky News', region: 'Eropa', category: 'Berita Dunia', ytType: 'channel', ytId: 'UCoMdktPbSTixAyNGwb-UYkQ' },
+        { id: 'yt_cna', name: 'CNA (Channel NewsAsia)', region: 'Asia', category: 'Berita Dunia', ytType: 'channel', ytId: 'UC83jt4dlz1Gjl58fzQrrKZg' },
+        { id: 'yt_trt', name: 'TRT World', region: 'Global', category: 'Berita Dunia', ytType: 'channel', ytId: 'UC7fWeaHhqgM4Ry-RMpM2YYw' },
+        { id: 'yt_aja', name: 'Al Jazeera Arabic', region: 'Timur Tengah', category: 'Berita Dunia', ytType: 'channel', ytId: 'UCfiwzLy-8yKzIbsmZTzxDgw' },
+      ];
+
+      const YT_REGION_FILTERS = [
+        { id: 'ALL', label: 'Semua' },
+        { id: 'FAV', label: 'Favorit' },
+        { id: 'Indonesia', label: 'Indonesia' },
+        { id: 'Asia', label: 'Asia' },
+        { id: 'Eropa', label: 'Eropa' },
+        { id: 'GLOBAL_ME', label: 'Global / Timur Tengah' },
+      ];
+
+      const HLS_PRESETS = [
+        { id: 'id', label: 'Indonesia', url: 'https://iptv-org.github.io/iptv/countries/id.m3u' },
+        { id: 'news', label: 'News', url: 'https://iptv-org.github.io/iptv/categories/news.m3u' },
+        { id: 'music', label: 'Music', url: 'https://iptv-org.github.io/iptv/categories/music.m3u' },
+        { id: 'sports', label: 'Sports', url: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
+        { id: 'movies', label: 'Movies', url: 'https://iptv-org.github.io/iptv/categories/movies.m3u' },
+        { id: 'world', label: 'Semua Dunia', url: 'https://iptv-org.github.io/iptv/index.m3u' },
+      ];
+
+      // Skrip Cloudflare Worker siap pakai (menangani OPTIONS, CORS, User-Agent, & rewrite M3U8)
+      const CLOUDFLARE_WORKER_SCRIPT = `export default {
+  async fetch(request) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+          'Access-Control-Allow-Headers': '*',
+        },
+      });
+    }
+
+    const reqUrl = new URL(request.url);
+    const target = reqUrl.searchParams.get('url');
+    if (!target) {
+      return new Response('Missing ?url= parameter', { status: 400 });
+    }
+
+    const targetUrl = new URL(target);
+    const upstream = await fetch(targetUrl.toString(), {
+      headers: {
+        'User-Agent': request.headers.get('User-Agent') || 'Mozilla/5.0',
+        'Referer': targetUrl.origin + '/',
+      },
+      redirect: 'follow',
+    });
+
+    const contentType = upstream.headers.get('content-type') || '';
+    const corsHeaders = new Headers(upstream.headers);
+    corsHeaders.set('Access-Control-Allow-Origin', '*');
+    corsHeaders.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+
+    const isM3u8 =
+      contentType.includes('mpegurl') ||
+      targetUrl.pathname.toLowerCase().endsWith('.m3u8');
+
+    if (isM3u8) {
+      const proxyPrefix = reqUrl.origin + reqUrl.pathname + '?url=';
+      const base = new URL(upstream.url || targetUrl.toString());
+      const text = await upstream.text();
+      const rewritten = text
+        .split(/\\r?\\n/)
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed) return line;
+          if (trimmed.startsWith('#')) {
+            return line.replace(/URI="([^"]+)"/g, (_, uri) => {
+              const abs = new URL(uri, base).toString();
+              return \`URI="\${proxyPrefix}\${encodeURIComponent(abs)}"\`;
+            });
+          }
+          const abs = new URL(trimmed, base).toString();
+          return proxyPrefix + encodeURIComponent(abs);
+        })
+        .join('\\n');
+
+      corsHeaders.set('Content-Type', 'application/vnd.apple.mpegurl');
+      return new Response(rewritten, { status: upstream.status, headers: corsHeaders });
+    }
+
+    return new Response(upstream.body, { status: upstream.status, headers: corsHeaders });
+  },
+};`;
+
+      // Kunci localStorage
+      const KEYS = {
+        YT_CUSTOM: 'globaltv_v2_yt_custom',
+        YT_FAV: 'globaltv_v2_yt_favs',
+        HLS_FAV: 'globaltv_v2_hls_favs',
+        PROXY_URL: 'globaltv_v2_proxy_url',
+        PROXY_ON: 'globaltv_v2_proxy_on',
+      };
+
+      const PAGE_SIZE = 80;
+      const MAX_AUTO_SKIPS = 5;
+
+      // =========================================================================
+      // 2. STATE APLIKASI
+      // =========================================================================
+      let activeMode = 'yt'; // 'yt' | 'hls'
+
+      // State YouTube
+      let customYtChannels = loadJSON(KEYS.YT_CUSTOM, []);
+      let ytFavMap = loadJSON(KEYS.YT_FAV, {});
+      let ytRegionFilter = 'ALL';
+      let visibleYtChannels = [];
+      let currentYtChannel = null;
+
+      // State HLS M3U
+      let hlsAllChannels = [];
+      let hlsFilteredChannels = [];
+      let hlsFavMap = loadJSON(KEYS.HLS_FAV, {});
+      let hlsCurrentTab = 'all'; // 'all' | 'fav'
+      let hlsVisibleLimit = PAGE_SIZE;
+      let hlsActivePresetId = '';
+      let currentHlsChannel = null;
+      let hlsInstance = null;
+      let hlsInitialized = false;
+
+      // State Proxy & Auto-Skip
+      let proxyBaseUrl = localStorage.getItem(KEYS.PROXY_URL) || '';
+      let proxyEnabled = localStorage.getItem(KEYS.PROXY_ON) === 'true' && Boolean(proxyBaseUrl);
+      let autoSkipTimer = null;
+      let consecutiveSkips = 0;
+
+      // =========================================================================
+      // 3. REFERENSI DOM
+      // =========================================================================
+      const tvPlayerSection = document.getElementById('tvPlayerSection');
+      const playerStage = document.getElementById('player-stage');
+      const ytFrame = document.getElementById('ytFrame');
+      const hlsVideo = document.getElementById('hlsVideo');
+      const btnUnmute = document.getElementById('btnUnmute');
+      const hlsLoadingOverlay = document.getElementById('hlsLoadingOverlay');
+      const hlsErrorOverlay = document.getElementById('hlsErrorOverlay');
+      const hlsErrorReason = document.getElementById('hlsErrorReason');
+      const autoSkipNotice = document.getElementById('autoSkipNotice');
+
+      // DOM Layar Penuh & Mode Putar 90°
+      const btnNativeFs = document.getElementById('btnNativeFs');
+      const btnCssLandscape = document.getElementById('btnCssLandscape');
+      const fsFloatingBar = document.getElementById('fsFloatingBar');
+      const fsChannelName = document.getElementById('fsChannelName');
+      const fsBtnPrev = document.getElementById('fsBtnPrev');
+      const fsBtnNext = document.getElementById('fsBtnNext');
+      const fsBtnFlip = document.getElementById('fsBtnFlip');
+      const fsBtnHideBar = document.getElementById('fsBtnHideBar');
+      const fsBtnExit = document.getElementById('fsBtnExit');
+      const fsShowBarBtn = document.getElementById('fsShowBarBtn');
+      const btnCopyStreamUrl = document.getElementById('btnCopyStreamUrl');
+
+      const modeBadge = document.getElementById('modeBadge');
+      const regionCategoryBadge = document.getElementById('regionCategoryBadge');
+      const nowPlayingTitle = document.getElementById('nowPlayingTitle');
+      const ytControlsGroup = document.getElementById('ytControlsGroup');
+      const hlsControlsGroup = document.getElementById('hlsControlsGroup');
+      const ytFallbackNote = document.getElementById('ytFallbackNote');
+      const btnYtReload = document.getElementById('btnYtReload');
+      const btnOpenYtExternal = document.getElementById('btnOpenYtExternal');
+      const qualitySelect = document.getElementById('qualitySelect');
+      const toggleAutoSkip = document.getElementById('toggleAutoSkip');
+      const btnToggleFav = document.getElementById('btnToggleFav');
+      const favStarIcon = document.getElementById('favStarIcon');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnHlsRetry = document.getElementById('btnHlsRetry');
+      const btnHlsErrorNext = document.getElementById('btnHlsErrorNext');
+      const btnOpenProxyGuideFromError = document.getElementById('btnOpenProxyGuideFromError');
+
+      const tabModeYt = document.getElementById('tabModeYt');
+      const tabModeHls = document.getElementById('tabModeHls');
+      const panelYt = document.getElementById('panelYt');
+      const panelHls = document.getElementById('panelHls');
+
+      // DOM YouTube
+      const ytSearchInput = document.getElementById('ytSearchInput');
+      const btnToggleAddYt = document.getElementById('btnToggleAddYt');
+      const addYtForm = document.getElementById('addYtForm');
+      const btnCancelAddYt = document.getElementById('btnCancelAddYt');
+      const newYtName = document.getElementById('newYtName');
+      const newYtRegion = document.getElementById('newYtRegion');
+      const newYtInput = document.getElementById('newYtInput');
+      const ytRegionPills = document.getElementById('ytRegionPills');
+      const ytChannelGrid = document.getElementById('ytChannelGrid');
+
+      // DOM HLS & Proxy
+      const proxyStatusBadge = document.getElementById('proxyStatusBadge');
+      const proxyUrlInput = document.getElementById('proxyUrlInput');
+      const btnToggleProxy = document.getElementById('btnToggleProxy');
+      const btnShowWorkerModal = document.getElementById('btnShowWorkerModal');
+      const hlsSourceLabel = document.getElementById('hlsSourceLabel');
+      const hlsPresetButtons = document.getElementById('hlsPresetButtons');
+      const customM3uInput = document.getElementById('customM3uInput');
+      const btnLoadCustomM3u = document.getElementById('btnLoadCustomM3u');
+      const localM3uFile = document.getElementById('localM3uFile');
+      const hlsTabAll = document.getElementById('hlsTabAll');
+      const hlsTabFav = document.getElementById('hlsTabFav');
+      const hlsCountAll = document.getElementById('hlsCountAll');
+      const hlsCountFav = document.getElementById('hlsCountFav');
+      const hlsSearchInput = document.getElementById('hlsSearchInput');
+      const hlsCategorySelect = document.getElementById('hlsCategorySelect');
+      const toggleHttpsOnly = document.getElementById('toggleHttpsOnly');
+      const hlsChannelList = document.getElementById('hlsChannelList');
+      const hlsLoadMoreWrap = document.getElementById('hlsLoadMoreWrap');
+      const btnHlsLoadMore = document.getElementById('btnHlsLoadMore');
+
+      // DOM Modals & Header
+      const btnReadme = document.getElementById('btnReadme');
+      const readmeModal = document.getElementById('readmeModal');
+      const btnCloseReadme = document.getElementById('btnCloseReadme');
+      const btnCloseReadmeFooter = document.getElementById('btnCloseReadmeFooter');
+      const btnShareWA = document.getElementById('btnShareWA');
+      const workerModal = document.getElementById('workerModal');
+      const btnCloseWorker = document.getElementById('btnCloseWorker');
+      const btnCloseWorkerFooter = document.getElementById('btnCloseWorkerFooter');
+      const workerCodeBlock = document.getElementById('workerCodeBlock');
+      const btnCopyWorkerCode = document.getElementById('btnCopyWorkerCode');
+      const toastContainer = document.getElementById('toastContainer');
+
+      // =========================================================================
+      // 4. UTILITAS UMUM
+      // =========================================================================
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // Abaikan jika storage penuh
+        }
+      }
+
+      function showToast(msg, type = 'info') {
+        const toast = document.createElement('div');
+        const styles = {
+          info: 'bg-[#0c241c] border-[#d4af37]/50 text-[#f1d37a]',
+          success: 'bg-[#0c241c] border-emerald-400/50 text-emerald-200',
+          error: 'bg-red-950/95 border-red-400/50 text-red-200',
+        };
+        toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-semibold shadow-xl backdrop-blur-md transition-all duration-300 ${styles[type] || styles.info}`;
+        toast.textContent = msg;
+        toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3000);
+      }
+
+      // Clipboard aman di dalam iframe
+      function copyTextSafe(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, 99999);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function scrollToPlayerOnMobile() {
+        if (window.innerWidth < 1024) {
+          tvPlayerSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      // =========================================================================
+      // 5. PENGALIH MODE TERINTEGRASI (YOUTUBE LIVE <-> HLS M3U)
+      // =========================================================================
+      function switchMode(mode) {
+        activeMode = mode;
+
+        if (mode === 'yt') {
+          // Matikan HLS sementara
+          pauseAndHideHls();
+          ytFrame.classList.remove('hidden');
+
+          panelYt.classList.remove('hidden');
+          panelHls.classList.add('hidden');
+          ytControlsGroup.classList.remove('hidden');
+          hlsControlsGroup.classList.add('hidden');
+          ytFallbackNote.classList.remove('hidden');
+
+          tabModeYt.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-[#d4af37] to-[#f1d37a] text-[#061510] shadow-md';
+          tabModeHls.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 text-emerald-200 hover:bg-[#113026]';
+
+          if (currentYtChannel) {
+            playYtChannel(currentYtChannel, false);
+          } else if (visibleYtChannels.length) {
+            playYtChannel(visibleYtChannels[0], false);
+          }
+        } else {
+          // Hentikan iframe YouTube agar suara tidak bertumpuk
+          ytFrame.src = '';
+          ytFrame.classList.add('hidden');
+          hlsVideo.classList.remove('hidden');
+
+          panelYt.classList.add('hidden');
+          panelHls.classList.remove('hidden');
+          ytControlsGroup.classList.add('hidden');
+          hlsControlsGroup.classList.remove('hidden');
+          ytFallbackNote.classList.add('hidden');
+
+          tabModeHls.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-[#d4af37] to-[#f1d37a] text-[#061510] shadow-md';
+          tabModeYt.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 text-emerald-200 hover:bg-[#113026]';
+
+          if (!hlsInitialized) {
+            hlsInitialized = true;
+            loadHlsPreset(HLS_PRESETS[0]); // Muat Indonesia iptv-org pertama kali
+          } else if (currentHlsChannel) {
+            playHlsChannel(currentHlsChannel, false);
+          } else {
+            updateNowPlayingBar();
+          }
+        }
+      }
+
+      function pauseAndHideHls() {
+        clearAutoSkipTimer();
+        hlsLoadingOverlay.classList.add('hidden');
+        hlsErrorOverlay.classList.add('hidden');
+        btnUnmute.classList.add('hidden');
+        try {
+          hlsVideo.pause();
+        } catch (e) {}
+        destroyHls();
+        hlsVideo.classList.add('hidden');
+      }
+
+      function updateNowPlayingBar() {
+        if (activeMode === 'yt' && currentYtChannel) {
+          modeBadge.textContent = 'YOUTUBE LIVE';
+          modeBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-400/30';
+          regionCategoryBadge.textContent = `${currentYtChannel.region} • ${currentYtChannel.category}`;
+          nowPlayingTitle.textContent = currentYtChannel.name;
+
+          btnOpenYtExternal.href =
+            currentYtChannel.ytType === 'video'
+              ? `https://www.youtube.com/watch?v=${currentYtChannel.ytId}`
+              : `https://www.youtube.com/channel/${currentYtChannel.ytId}/live`;
+        } else if (activeMode === 'hls' && currentHlsChannel) {
+          modeBadge.textContent = 'HLS M3U';
+          modeBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+          regionCategoryBadge.textContent = currentHlsChannel.group || 'Umum';
+          nowPlayingTitle.textContent = currentHlsChannel.name;
+        } else {
+          modeBadge.textContent = activeMode === 'yt' ? 'YOUTUBE LIVE' : 'HLS M3U';
+          regionCategoryBadge.textContent = '-';
+          nowPlayingTitle.textContent = 'Pilih channel untuk mulai menonton';
+        }
+        if (fsChannelName) {
+          fsChannelName.textContent = nowPlayingTitle.textContent;
+        }
+        updateFavStarUI();
+      }
+
+      // =========================================================================
+      // 5B. LOGIKA LAYAR PENUH HORIZONTAL & PAKSA PUTAR 90°
+      // =========================================================================
+      function isNativeFullscreenActive() {
+        return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function isCssLandscapeActive() {
+        return document.body.classList.contains('css-landscape-active');
+      }
+
+      function showFullscreenControls(showFlipButton) {
+        fsFloatingBar.classList.remove('hidden');
+        fsShowBarBtn.classList.add('hidden');
+        if (showFlipButton) {
+          fsBtnFlip.classList.remove('hidden');
+        } else {
+          fsBtnFlip.classList.add('hidden');
+        }
+      }
+
+      function hideAllFullscreenControls() {
+        fsFloatingBar.classList.add('hidden');
+        fsShowBarBtn.classList.add('hidden');
+        fsBtnFlip.classList.add('hidden');
+      }
+
+      function enterCssLandscape(isFallback = false) {
+        document.body.classList.add('css-landscape-active');
+        showFullscreenControls(true);
+        showToast(
+          isFallback
+            ? 'Browser membatasi Fullscreen bawaan — beralih ke Mode Putar 90°!'
+            : 'Mode Putar 90° (Horizontal) aktif!',
+          'success'
+        );
+      }
+
+      async function enterNativeFullscreen() {
+        if (isCssLandscapeActive()) {
+          exitAllFullscreen();
+          return;
+        }
+
+        const reqFs =
+          playerStage.requestFullscreen ||
+          playerStage.webkitRequestFullscreen ||
+          playerStage.msRequestFullscreen;
+
+        if (!reqFs) {
+          enterCssLandscape(true);
+          return;
+        }
+
+        try {
+          await reqFs.call(playerStage);
+          showFullscreenControls(false);
+          if (screen.orientation && screen.orientation.lock) {
+            try {
+              await screen.orientation.lock('landscape');
+            } catch (oriErr) {
+              // Beberapa browser/iOS tidak mendukung lock orientation
+            }
+          }
+          showToast('Layar Penuh Horizontal aktif!', 'success');
+        } catch (err) {
+          // Otomatis fallback ke CSS 90° jika Fullscreen API ditolak (mis. WebView/iframe)
+          enterCssLandscape(true);
+        }
+      }
+
+      function exitAllFullscreen() {
+        if (isNativeFullscreenActive()) {
+          const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exitFs) {
+            try {
+              exitFs.call(document);
+            } catch (e) {}
+          }
+        }
+        if (screen.orientation && screen.orientation.unlock) {
+          try {
+            screen.orientation.unlock();
+          } catch (e) {}
+        }
+        document.body.classList.remove('css-landscape-active', 'css-landscape-flipped');
+        hideAllFullscreenControls();
+      }
+
+      function toggleFlipLandscape() {
+        document.body.classList.toggle('css-landscape-flipped');
+        showToast('Arah layar dibalik (90° / -90°)', 'info');
+      }
+
+      function handleNativeFullscreenChange() {
+        if (isNativeFullscreenActive()) {
+          showFullscreenControls(false);
+        } else if (!isCssLandscapeActive()) {
+          hideAllFullscreenControls();
+          if (screen.orientation && screen.orientation.unlock) {
+            try {
+              screen.orientation.unlock();
+            } catch (e) {}
+          }
+        }
+      }
+
+      function isCurrentFavorite() {
+        if (activeMode === 'yt' && currentYtChannel) {
+          return Boolean(ytFavMap[currentYtChannel.id]);
+        }
+        if (activeMode === 'hls' && currentHlsChannel) {
+          return Boolean(hlsFavMap[currentHlsChannel.url]);
+        }
+        return false;
+      }
+
+      function updateFavStarUI() {
+        const fav = isCurrentFavorite();
+        favStarIcon.setAttribute('fill', fav ? '#f1d37a' : 'none');
+        favStarIcon.setAttribute('stroke', fav ? '#f1d37a' : 'currentColor');
+      }
+
+      // =========================================================================
+      // 6. LOGIKA MODE 1: YOUTUBE LIVE EMBED
+      // =========================================================================
+      function getAllYtChannels() {
+        return [...BUILTIN_YT_CHANNELS, ...customYtChannels];
+      }
+
+      function parseYouTubeInput(rawInput) {
+        const input = (rawInput || '').trim();
+        if (!input) return null;
+
+        // Channel ID langsung (diawali UC, 24 karakter)
+        if (/^UC[\w-]{20,}$/.test(input)) {
+          return { ytType: 'channel', ytId: input };
+        }
+        // Video ID langsung (11 karakter)
+        if (/^[\w-]{11}$/.test(input)) {
+          return { ytType: 'video', ytId: input };
+        }
+
+        // URL YouTube
+        const channelMatch = input.match(/youtube\.com\/channel\/(UC[\w-]{20,})/i);
+        if (channelMatch) {
+          return { ytType: 'channel', ytId: channelMatch[1] };
+        }
+        const liveMatch = input.match(/youtube\.com\/live\/([\w-]{11})/i);
+        if (liveMatch) {
+          return { ytType: 'video', ytId: liveMatch[1] };
+        }
+        const watchMatch = input.match(/[?&]v=([\w-]{11})/i);
+        if (watchMatch) {
+          return { ytType: 'video', ytId: watchMatch[1] };
+        }
+        const shortMatch = input.match(/youtu\.be\/([\w-]{11})/i);
+        if (shortMatch) {
+          return { ytType: 'video', ytId: shortMatch[1] };
+        }
+        const embedMatch = input.match(/youtube\.com\/embed\/([\w-]{11})/i);
+        if (embedMatch) {
+          return { ytType: 'video', ytId: embedMatch[1] };
+        }
+        return null;
+      }
+
+      function playYtChannel(ch, shouldScroll = true) {
+        if (!ch) return;
+        currentYtChannel = ch;
+        const embedUrl =
+          ch.ytType === 'video'
+            ? `https://www.youtube.com/embed/${ch.ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1&fs=1`
+            : `https://www.youtube.com/embed/live_stream?channel=${ch.ytId}&autoplay=1&rel=0&modestbranding=1&playsinline=1&fs=1`;
+
+        ytFrame.src = embedUrl;
+        updateNowPlayingBar();
+        renderYtGrid();
+        if (shouldScroll) scrollToPlayerOnMobile();
+      }
+
+      function toggleYtFav(ch) {
+        if (!ch) return;
+        if (ytFavMap[ch.id]) {
+          delete ytFavMap[ch.id];
+          showToast(`Dihapus dari Favorit: ${ch.name}`, 'info');
+        } else {
+          ytFavMap[ch.id] = true;
+          showToast(`Disimpan ke Favorit: ${ch.name}`, 'success');
+        }
+        saveJSON(KEYS.YT_FAV, ytFavMap);
+        updateFavStarUI();
+        applyYtFilters();
+      }
+
+      function deleteCustomYtChannel(id) {
+        customYtChannels = customYtChannels.filter((c) => c.id !== id);
+        delete ytFavMap[id];
+        saveJSON(KEYS.YT_CUSTOM, customYtChannels);
+        saveJSON(KEYS.YT_FAV, ytFavMap);
+        showToast('Channel kustom dihapus.', 'info');
+        applyYtFilters();
+      }
+
+      function renderYtRegionPills() {
+        ytRegionPills.innerHTML = '';
+        YT_REGION_FILTERS.forEach((f) => {
+          const active = ytRegionFilter === f.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = f.label;
+          btn.className = active
+            ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-[#d4af37] text-[#061510] shadow-sm transition-all'
+            : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#061510] hover:bg-[#113026] text-emerald-100 border border-[#d4af37]/25 transition-all';
+          btn.addEventListener('click', () => {
+            ytRegionFilter = f.id;
+            renderYtRegionPills();
+            applyYtFilters();
+          });
+          ytRegionPills.appendChild(btn);
+        });
+      }
+
+      function applyYtFilters() {
+        const q = ytSearchInput.value.trim().toLowerCase();
+        const list = getAllYtChannels();
+
+        visibleYtChannels = list.filter((ch) => {
+          const matchSearch =
+            !q ||
+            ch.name.toLowerCase().includes(q) ||
+            ch.region.toLowerCase().includes(q) ||
+            ch.category.toLowerCase().includes(q);
+
+          let matchRegion = true;
+          if (ytRegionFilter === 'FAV') {
+            matchRegion = Boolean(ytFavMap[ch.id]);
+          } else if (ytRegionFilter === 'GLOBAL_ME') {
+            matchRegion = ch.region === 'Global' || ch.region === 'Timur Tengah';
+          } else if (ytRegionFilter !== 'ALL') {
+            matchRegion = ch.region === ytRegionFilter;
+          }
+          return matchSearch && matchRegion;
+        });
+
+        renderYtGrid();
+      }
+
+      function renderYtGrid() {
+        ytChannelGrid.innerHTML = '';
+        if (!visibleYtChannels.length) {
+          ytChannelGrid.innerHTML = `
+            <div class="col-span-full py-8 text-center text-xs text-emerald-300/75">
+              Tidak ada channel YouTube Live yang cocok dengan filter Anda.
+            </div>
+          `;
+          return;
+        }
+
+        visibleYtChannels.forEach((ch) => {
+          const isActive = currentYtChannel && currentYtChannel.id === ch.id;
+          const isFav = Boolean(ytFavMap[ch.id]);
+
+          const card = document.createElement('div');
+          card.className = `flex items-center justify-between gap-2.5 p-3 rounded-xl cursor-pointer transition-all border ${
+            isActive
+              ? 'bg-[#113026] border-[#d4af37] shadow-md shadow-black/30'
+              : 'bg-[#061510]/70 hover:bg-[#113026] border-[#d4af37]/15 hover:border-[#d4af37]/40'
+          }`;
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2.5 min-w-0';
+          left.innerHTML = `
+            <div class="w-9 h-9 rounded-lg bg-[#0c241c] border border-[#d4af37]/25 flex items-center justify-center shrink-0">
+              <span class="w-2.5 h-2.5 rounded-full ${isActive ? 'bg-red-500 animate-pulse' : 'bg-[#d4af37]/70'}"></span>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-bold truncate ${isActive ? 'text-[#f1d37a]' : 'text-white'}">${ch.name}</p>
+              <p class="text-[11px] text-emerald-300/75 truncate">${ch.region} • ${ch.category}${ch.isCustom ? ' • Kustom' : ''}</p>
+            </div>
+          `;
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1 shrink-0';
+
+          // Tombol Favorit
+          const favBtn = document.createElement('button');
+          favBtn.type = 'button';
+          favBtn.className = 'p-1.5 rounded-lg hover:bg-[#061510] text-emerald-300/70 hover:text-[#f1d37a]';
+          favBtn.innerHTML = `<svg class="w-4 h-4" fill="${isFav ? '#f1d37a' : 'none'}" stroke="${isFav ? '#f1d37a' : 'currentColor'}" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
+          </svg>`;
+          favBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleYtFav(ch);
+          });
+          actions.appendChild(favBtn);
+
+          // Tombol Hapus khusus channel kustom
+          if (ch.isCustom) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = 'Hapus channel kustom';
+            delBtn.className = 'p-1.5 rounded-lg hover:bg-red-950 text-red-400/80 hover:text-red-300';
+            delBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>`;
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              deleteCustomYtChannel(ch.id);
+            });
+            actions.appendChild(delBtn);
+          }
+
+          card.appendChild(left);
+          card.appendChild(actions);
+          card.addEventListener('click', () => playYtChannel(ch, true));
+          ytChannelGrid.appendChild(card);
+        });
+      }
+
+      // =========================================================================
+      // 7. LOGIKA MODE 2: IPTV M3U + PROXY (HLS.JS)
+      // =========================================================================
+      function updateProxyUI() {
+        proxyUrlInput.value = proxyBaseUrl;
+        if (proxyEnabled && proxyBaseUrl) {
+          proxyStatusBadge.textContent = 'Proxy Aktif';
+          proxyStatusBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+          btnToggleProxy.textContent = 'Matikan Proxy';
+          btnToggleProxy.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#113026] hover:bg-[#194537] text-emerald-100 border border-[#d4af37]/35 transition-all active:scale-95 shrink-0';
+        } else {
+          proxyStatusBadge.textContent = 'Langsung (Rawan CORS)';
+          proxyStatusBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30';
+          btnToggleProxy.textContent = 'Aktifkan Proxy';
+          btnToggleProxy.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#d4af37] hover:bg-[#f1d37a] text-[#061510] transition-all active:scale-95 shrink-0';
+        }
+      }
+
+      function buildProxiedStreamUrl(rawUrl) {
+        if (proxyEnabled && proxyBaseUrl) {
+          return `${proxyBaseUrl}${encodeURIComponent(rawUrl)}`;
+        }
+        return rawUrl;
+      }
+
+      function parseM3U(text) {
+        const lines = text.split(/\r?\n/);
+        const channels = [];
+        let pending = null;
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) continue;
+
+          if (line.startsWith('#EXTINF:')) {
+            const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+            const groupMatch = line.match(/group-title="([^"]*)"/i);
+            const commaIdx = line.lastIndexOf(',');
+            pending = {
+              name: commaIdx !== -1 ? line.slice(commaIdx + 1).trim() || 'Channel Tanpa Nama' : 'Channel Tanpa Nama',
+              logo: logoMatch ? logoMatch[1].trim() : '',
+              group: groupMatch && groupMatch[1].trim() ? groupMatch[1].trim() : 'Umum',
+            };
+          } else if (!line.startsWith('#') && /^https?:\/\//i.test(line)) {
+            const info = pending || { name: `Stream #${channels.length + 1}`, logo: '', group: 'Umum' };
+            channels.push({
+              name: info.name,
+              logo: info.logo,
+              group: info.group,
+              url: line,
+              isHttp: line.toLowerCase().startsWith('http://'),
+            });
+            pending = null;
+          }
+        }
+        return channels;
+      }
+
+      function clearAutoSkipTimer() {
+        if (autoSkipTimer) {
+          clearTimeout(autoSkipTimer);
+          autoSkipTimer = null;
+        }
+        autoSkipNotice.classList.add('hidden');
+        autoSkipNotice.textContent = '';
+      }
+
+      function destroyHls() {
+        if (hlsInstance) {
+          try {
+            hlsInstance.destroy();
+          } catch (e) {}
+          hlsInstance = null;
+        }
+      }
+
+      function updateUnmuteButton() {
+        if (activeMode === 'hls' && !hlsVideo.paused && hlsVideo.muted) {
+          btnUnmute.classList.remove('hidden');
+        } else {
+          btnUnmute.classList.add('hidden');
+        }
+      }
+
+      function attemptHlsAutoplay() {
+        hlsVideo.muted = false;
+        const p = hlsVideo.play();
+        if (p !== undefined) {
+          p.then(() => {
+            hlsLoadingOverlay.classList.add('hidden');
+            hlsErrorOverlay.classList.add('hidden');
+            consecutiveSkips = 0;
+            updateUnmuteButton();
+          }).catch(() => {
+            hlsVideo.muted = true;
+            hlsVideo
+              .play()
+              .then(() => {
+                hlsLoadingOverlay.classList.add('hidden');
+                hlsErrorOverlay.classList.add('hidden');
+                consecutiveSkips = 0;
+                updateUnmuteButton();
+              })
+              .catch(() => {
+                hlsLoadingOverlay.classList.add('hidden');
+              });
+          });
+        }
+      }
+
+      function showHlsError(reason) {
+        hlsLoadingOverlay.classList.add('hidden');
+        btnUnmute.classList.add('hidden');
+        hlsErrorReason.textContent = reason;
+        hlsErrorOverlay.classList.remove('hidden');
+        clearAutoSkipTimer();
+
+        if (toggleAutoSkip.checked) {
+          if (consecutiveSkips < MAX_AUTO_SKIPS) {
+            consecutiveSkips += 1;
+            autoSkipNotice.textContent = `Auto-Skip: lanjut dalam 2 detik (${consecutiveSkips}/${MAX_AUTO_SKIPS})...`;
+            autoSkipNotice.classList.remove('hidden');
+            autoSkipTimer = setTimeout(() => playAdjacentChannel(1, true), 2000);
+          } else {
+            autoSkipNotice.textContent = `Auto-Skip berhenti (batas ${MAX_AUTO_SKIPS}x error beruntun).`;
+            autoSkipNotice.classList.remove('hidden');
+          }
+        }
+      }
+
+      function populateQualityLevels(levels) {
+        qualitySelect.innerHTML = '<option value="-1">Kualitas: Auto</option>';
+        if (!levels || levels.length <= 1) {
+          qualitySelect.disabled = true;
+          return;
+        }
+        levels.forEach((lvl, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = lvl.height ? `${lvl.height}p` : `Level ${idx + 1}`;
+          qualitySelect.appendChild(opt);
+        });
+        qualitySelect.disabled = false;
+      }
+
+      function playHlsChannel(ch, shouldScroll = true, isFromAutoSkip = false) {
+        if (!ch) return;
+        if (!isFromAutoSkip) consecutiveSkips = 0;
+
+        clearAutoSkipTimer();
+        currentHlsChannel = ch;
+        updateNowPlayingBar();
+        renderHlsChannelList();
+        if (shouldScroll) scrollToPlayerOnMobile();
+
+        destroyHls();
+        qualitySelect.innerHTML = '<option value="-1">Kualitas: Auto</option>';
+        qualitySelect.disabled = true;
+        hlsErrorOverlay.classList.add('hidden');
+        btnUnmute.classList.add('hidden');
+        hlsLoadingOverlay.classList.remove('hidden');
+
+        const finalUrl = buildProxiedStreamUrl(ch.url);
+        const errHint = proxyEnabled
+          ? 'Stream gagal diputar lewat Proxy (mungkin geo-blocking atau server TV sedang offline).'
+          : 'Diblokir CORS browser, protokol HTTP, atau offline. Aktifkan Proxy Anti-CORS agar tampil di sini.';
+
+        if (window.Hls && Hls.isSupported()) {
+          hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 30 });
+          hlsInstance.loadSource(finalUrl);
+          hlsInstance.attachMedia(hlsVideo);
+
+          hlsInstance.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+            populateQualityLevels(data.levels);
+            attemptHlsAutoplay();
+          });
+
+          hlsInstance.on(Hls.Events.ERROR, (_, data) => {
+            if (data.fatal) {
+              if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                hlsInstance.recoverMediaError();
+              } else {
+                destroyHls();
+                showHlsError(errHint);
+              }
+            }
+          });
+        } else if (hlsVideo.canPlayType('application/vnd.apple.mpegurl')) {
+          hlsVideo.src = finalUrl;
+          hlsVideo.onloadedmetadata = () => attemptHlsAutoplay();
+          hlsVideo.onerror = () => showHlsError(errHint);
+        } else {
+          showHlsError('Browser tidak mendukung pemutaran HLS (.m3u8).');
+        }
+      }
+
+      async function loadHlsPreset(preset) {
+        hlsActivePresetId = preset.id;
+        renderHlsPresetButtons();
+        await loadHlsFromUrl(preset.url, preset.label);
+      }
+
+      async function loadHlsFromUrl(url, label = 'URL Kustom') {
+        const trimmed = (url || '').trim();
+        if (!trimmed) {
+          showToast('Masukkan tautan playlist .m3u / .m3u8 terlebih dahulu.', 'error');
+          return;
+        }
+        showToast(`Memuat playlist ${label}...`, 'info');
+        try {
+          const res = await fetch(trimmed);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          applyHlsPlaylist(parseM3U(text), label);
+        } catch (e) {
+          showToast('Gagal mengunduh playlist M3U. Cek URL atau CORS.', 'error');
+        }
+      }
+
+      function applyHlsPlaylist(channels, label) {
+        hlsAllChannels = channels;
+        hlsSourceLabel.textContent = `${label} (${channels.length} ch)`;
+        hlsSearchInput.value = '';
+        hlsCurrentTab = 'all';
+        updateHlsTabUI();
+        updateHlsCounts();
+
+        const groups = Array.from(new Set(channels.map((c) => c.group))).sort((a, b) => a.localeCompare(b, 'id'));
+        hlsCategorySelect.innerHTML = '<option value="ALL">Semua Kategori</option>';
+        groups.forEach((g) => {
+          const opt = document.createElement('option');
+          opt.value = g;
+          opt.textContent = g;
+          hlsCategorySelect.appendChild(opt);
+        });
+
+        applyHlsFilters();
+        if (channels.length > 0 && activeMode === 'hls') {
+          const first = hlsFilteredChannels.length ? hlsFilteredChannels[0] : channels[0];
+          playHlsChannel(first, false);
+        }
+      }
+
+      function renderHlsPresetButtons() {
+        hlsPresetButtons.innerHTML = '';
+        HLS_PRESETS.forEach((p) => {
+          const active = p.id === hlsActivePresetId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = p.label;
+          btn.className = active
+            ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#d4af37] text-[#061510]'
+            : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[#061510] hover:bg-[#113026] text-emerald-100 border border-[#d4af37]/25';
+          btn.addEventListener('click', () => loadHlsPreset(p));
+          hlsPresetButtons.appendChild(btn);
+        });
+      }
+
+      function updateHlsCounts() {
+        hlsCountAll.textContent = hlsAllChannels.length;
+        hlsCountFav.textContent = Object.keys(hlsFavMap).length;
+      }
+
+      function updateHlsTabUI() {
+        if (hlsCurrentTab === 'all') {
+          hlsTabAll.className = 'py-1.5 rounded-lg text-xs font-bold transition-all bg-[#d4af37] text-[#061510]';
+          hlsTabFav.className = 'py-1.5 rounded-lg text-xs font-bold transition-all text-emerald-200 hover:text-white';
+        } else {
+          hlsTabFav.className = 'py-1.5 rounded-lg text-xs font-bold transition-all bg-[#d4af37] text-[#061510]';
+          hlsTabAll.className = 'py-1.5 rounded-lg text-xs font-bold transition-all text-emerald-200 hover:text-white';
+        }
+      }
+
+      function toggleHlsFav(ch) {
+        if (!ch) return;
+        if (hlsFavMap[ch.url]) {
+          delete hlsFavMap[ch.url];
+          showToast(`Dihapus dari Favorit: ${ch.name}`, 'info');
+        } else {
+          hlsFavMap[ch.url] = ch;
+          showToast(`Disimpan ke Favorit: ${ch.name}`, 'success');
+        }
+        saveJSON(KEYS.HLS_FAV, hlsFavMap);
+        updateHlsCounts();
+        updateFavStarUI();
+        if (hlsCurrentTab === 'fav') applyHlsFilters();
+        else renderHlsChannelList();
+      }
+
+      function applyHlsFilters() {
+        const q = hlsSearchInput.value.trim().toLowerCase();
+        const cat = hlsCategorySelect.value;
+        const httpsOnly = toggleHttpsOnly.checked;
+        const source = hlsCurrentTab === 'fav' ? Object.values(hlsFavMap) : hlsAllChannels;
+
+        hlsFilteredChannels = source.filter((ch) => {
+          const matchQ = !q || ch.name.toLowerCase().includes(q);
+          const matchCat = cat === 'ALL' || ch.group === cat;
+          const matchHttps = !httpsOnly || !ch.isHttp;
+          return matchQ && matchCat && matchHttps;
+        });
+
+        hlsVisibleLimit = PAGE_SIZE;
+        renderHlsChannelList();
+      }
+
+      function renderHlsChannelList() {
+        hlsChannelList.innerHTML = '';
+        if (!hlsFilteredChannels.length) {
+          hlsChannelList.innerHTML = `
+            <div class="py-8 text-center text-xs text-emerald-300/70">
+              ${hlsCurrentTab === 'fav' ? 'Belum ada channel M3U favorit.' : 'Tidak ada channel M3U yang cocok.'}
+            </div>
+          `;
+          hlsLoadMoreWrap.classList.add('hidden');
+          return;
+        }
+
+        const slice = hlsFilteredChannels.slice(0, hlsVisibleLimit);
+        const frag = document.createDocumentFragment();
+
+        slice.forEach((ch) => {
+          const isActive = currentHlsChannel && currentHlsChannel.url === ch.url;
+          const isFav = Boolean(hlsFavMap[ch.url]);
+
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-2.5 p-2.5 rounded-xl cursor-pointer transition-all border ${
+            isActive
+              ? 'bg-[#113026] border-[#d4af37]/70'
+              : 'bg-[#061510]/60 hover:bg-[#113026] border-transparent hover:border-[#d4af37]/25'
+          }`;
+
+          const left = document.createElement('div');
+          left.className = 'min-w-0 flex-1';
+          left.innerHTML = `
+            <div class="flex items-center gap-1.5">
+              <p class="text-xs sm:text-sm font-semibold truncate ${isActive ? 'text-[#f1d37a]' : 'text-emerald-50'}">${ch.name}</p>
+              ${ch.isHttp ? '<span class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">HTTP</span>' : ''}
+            </div>
+            <p class="text-[11px] text-emerald-300/70 truncate">${ch.group}</p>
+          `;
+
+          const favBtn = document.createElement('button');
+          favBtn.type = 'button';
+          favBtn.className = 'p-1.5 rounded-lg hover:bg-[#061510] text-emerald-300/70 hover:text-[#f1d37a] shrink-0';
+          favBtn.innerHTML = `<svg class="w-4 h-4" fill="${isFav ? '#f1d37a' : 'none'}" stroke="${isFav ? '#f1d37a' : 'currentColor'}" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
+          </svg>`;
+          favBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleHlsFav(ch);
+          });
+
+          row.appendChild(left);
+          row.appendChild(favBtn);
+          row.addEventListener('click', () => playHlsChannel(ch, true, false));
+          frag.appendChild(row);
+        });
+
+        hlsChannelList.appendChild(frag);
+
+        const remaining = hlsFilteredChannels.length - hlsVisibleLimit;
+        if (remaining > 0) {
+          hlsLoadMoreWrap.classList.remove('hidden');
+          btnHlsLoadMore.textContent = `Tampilkan Lebih Banyak (${remaining} tersisa)`;
+        } else {
+          hlsLoadMoreWrap.classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 8. NAVIGASI PREV / NEXT TERPADU
+      // =========================================================================
+      function playAdjacentChannel(step, isFromAutoSkip = false) {
+        if (activeMode === 'yt') {
+          if (!visibleYtChannels.length) return;
+          const idx = currentYtChannel ? visibleYtChannels.findIndex((c) => c.id === currentYtChannel.id) : -1;
+          const nextIdx = idx === -1 ? 0 : (idx + step + visibleYtChannels.length) % visibleYtChannels.length;
+          playYtChannel(visibleYtChannels[nextIdx], false);
+        } else {
+          const list = hlsFilteredChannels.length ? hlsFilteredChannels : hlsAllChannels;
+          if (!list.length) return;
+          const idx = currentHlsChannel ? list.findIndex((c) => c.url === currentHlsChannel.url) : -1;
+          const nextIdx = idx === -1 ? 0 : (idx + step + list.length) % list.length;
+          playHlsChannel(list[nextIdx], false, isFromAutoSkip);
+        }
+      }
+
+      // =========================================================================
+      // 9. EVENT LISTENERS
+      // =========================================================================
+      tabModeYt.addEventListener('click', () => switchMode('yt'));
+      tabModeHls.addEventListener('click', () => switchMode('hls'));
+
+      btnPrev.addEventListener('click', () => playAdjacentChannel(-1, false));
+      btnNext.addEventListener('click', () => playAdjacentChannel(1, false));
+
+      btnToggleFav.addEventListener('click', () => {
+        if (activeMode === 'yt' && currentYtChannel) toggleYtFav(currentYtChannel);
+        else if (activeMode === 'hls' && currentHlsChannel) toggleHlsFav(currentHlsChannel);
+      });
+
+      btnYtReload.addEventListener('click', () => {
+        if (currentYtChannel) {
+          playYtChannel(currentYtChannel, false);
+          showToast('Memuat ulang siaran YouTube...', 'info');
+        }
+      });
+
+      // Form Tambah Channel YouTube
+      btnToggleAddYt.addEventListener('click', () => addYtForm.classList.toggle('hidden'));
+      btnCancelAddYt.addEventListener('click', () => addYtForm.classList.add('hidden'));
+      addYtForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = newYtName.value.trim();
+        const region = newYtRegion.value;
+        const parsed = parseYouTubeInput(newYtInput.value);
+
+        if (!name || !parsed) {
+          showToast('URL atau ID YouTube tidak dikenali. Pastikan tautan valid.', 'error');
+          return;
+        }
+
+        const newCh = {
+          id: 'yt_custom_' + Date.now(),
+          name,
+          region,
+          category: 'Kustom',
+          ytType: parsed.ytType,
+          ytId: parsed.ytId,
+          isCustom: true,
+        };
+
+        customYtChannels.unshift(newCh);
+        saveJSON(KEYS.YT_CUSTOM, customYtChannels);
+        addYtForm.reset();
+        addYtForm.classList.add('hidden');
+        ytRegionFilter = 'ALL';
+        renderYtRegionPills();
+        applyYtFilters();
+        playYtChannel(newCh, true);
+        showToast(`Channel "${name}" berhasil ditambahkan!`, 'success');
+      });
+
+      ytSearchInput.addEventListener('input', applyYtFilters);
+
+      // Kontrol HLS & Proxy
+      btnUnmute.addEventListener('click', () => {
+        hlsVideo.muted = false;
+        hlsVideo.volume = 1;
+        updateUnmuteButton();
+        showToast('Suara diaktifkan', 'success');
+      });
+      hlsVideo.addEventListener('volumechange', updateUnmuteButton);
+      hlsVideo.addEventListener('play', updateUnmuteButton);
+
+      qualitySelect.addEventListener('change', () => {
+        if (!hlsInstance) return;
+        hlsInstance.currentLevel = parseInt(qualitySelect.value, 10) || -1;
+      });
+
+      toggleAutoSkip.addEventListener('change', () => {
+        if (!toggleAutoSkip.checked) clearAutoSkipTimer();
+      });
+
+      btnHlsRetry.addEventListener('click', () => {
+        if (currentHlsChannel) playHlsChannel(currentHlsChannel, false, false);
+      });
+      btnHlsErrorNext.addEventListener('click', () => playAdjacentChannel(1, false));
+      btnCopyStreamUrl.addEventListener('click', () => {
+        if (!currentHlsChannel) return;
+        if (copyTextSafe(currentHlsChannel.url)) {
+          showToast('Link stream disalin! Bisa dibuka di VLC/player lain.', 'success');
+        } else {
+          showToast('Gagal menyalin link stream.', 'error');
+        }
+      });
+      btnOpenProxyGuideFromError.addEventListener('click', () => workerModal.classList.remove('hidden'));
+
+      // Event Listeners Layar Penuh Horizontal & Putar 90°
+      btnNativeFs.addEventListener('click', enterNativeFullscreen);
+      btnCssLandscape.addEventListener('click', () => {
+        if (isCssLandscapeActive()) {
+          exitAllFullscreen();
+        } else {
+          enterCssLandscape(false);
+        }
+      });
+      fsBtnPrev.addEventListener('click', () => playAdjacentChannel(-1, false));
+      fsBtnNext.addEventListener('click', () => playAdjacentChannel(1, false));
+      fsBtnFlip.addEventListener('click', toggleFlipLandscape);
+      fsBtnHideBar.addEventListener('click', () => {
+        fsFloatingBar.classList.add('hidden');
+        fsShowBarBtn.classList.remove('hidden');
+      });
+      fsShowBarBtn.addEventListener('click', () => {
+        fsShowBarBtn.classList.add('hidden');
+        fsFloatingBar.classList.remove('hidden');
+      });
+      fsBtnExit.addEventListener('click', exitAllFullscreen);
+
+      document.addEventListener('fullscreenchange', handleNativeFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', handleNativeFullscreenChange);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isCssLandscapeActive()) {
+          exitAllFullscreen();
+        }
+      });
+
+      btnToggleProxy.addEventListener('click', () => {
+        const urlVal = proxyUrlInput.value.trim();
+        if (!proxyEnabled) {
+          if (!urlVal || !/^https?:\/\//i.test(urlVal)) {
+            showToast('Masukkan URL Cloudflare Worker yang valid terlebih dahulu.', 'error');
+            return;
+          }
+          proxyBaseUrl = urlVal;
+          proxyEnabled = true;
+          localStorage.setItem(KEYS.PROXY_URL, proxyBaseUrl);
+          localStorage.setItem(KEYS.PROXY_ON, 'true');
+          showToast('Proxy Anti-CORS diaktifkan!', 'success');
+        } else {
+          proxyEnabled = false;
+          localStorage.setItem(KEYS.PROXY_ON, 'false');
+          showToast('Proxy dimatikan (mode langsung).', 'info');
+        }
+        updateProxyUI();
+        if (activeMode === 'hls' && currentHlsChannel) {
+          playHlsChannel(currentHlsChannel, false, false);
+        }
+      });
+
+      btnLoadCustomM3u.addEventListener('click', () => {
+        hlsActivePresetId = '';
+        renderHlsPresetButtons();
+        loadHlsFromUrl(customM3uInput.value, 'URL Kustom');
+      });
+
+      localM3uFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          hlsActivePresetId = '';
+          renderHlsPresetButtons();
+          applyHlsPlaylist(parseM3U(ev.target.result || ''), `File: ${file.name}`);
+        };
+        reader.readAsText(file);
+        localM3uFile.value = '';
+      });
+
+      hlsTabAll.addEventListener('click', () => {
+        hlsCurrentTab = 'all';
+        updateHlsTabUI();
+        applyHlsFilters();
+      });
+      hlsTabFav.addEventListener('click', () => {
+        hlsCurrentTab = 'fav';
+        updateHlsTabUI();
+        applyHlsFilters();
+      });
+      hlsSearchInput.addEventListener('input', applyHlsFilters);
+      hlsCategorySelect.addEventListener('change', applyHlsFilters);
+      toggleHttpsOnly.addEventListener('change', applyHlsFilters);
+      btnHlsLoadMore.addEventListener('click', () => {
+        hlsVisibleLimit += PAGE_SIZE;
+        renderHlsChannelList();
+      });
+
+      // Modals & Share WA
+      btnReadme.addEventListener('click', () => readmeModal.classList.remove('hidden'));
+      btnCloseReadme.addEventListener('click', () => readmeModal.classList.add('hidden'));
+      btnCloseReadmeFooter.addEventListener('click', () => readmeModal.classList.add('hidden'));
+      readmeModal.addEventListener('click', (e) => {
+        if (e.target === readmeModal) readmeModal.classList.add('hidden');
+      });
+
+      btnShowWorkerModal.addEventListener('click', () => workerModal.classList.remove('hidden'));
+      btnCloseWorker.addEventListener('click', () => workerModal.classList.add('hidden'));
+      btnCloseWorkerFooter.addEventListener('click', () => workerModal.classList.add('hidden'));
+      workerModal.addEventListener('click', (e) => {
+        if (e.target === workerModal) workerModal.classList.add('hidden');
+      });
+
+      btnCopyWorkerCode.addEventListener('click', () => {
+        if (copyTextSafe(CLOUDFLARE_WORKER_SCRIPT)) {
+          showToast('Kode Cloudflare Worker berhasil disalin!', 'success');
+        } else {
+          showToast('Gagal menyalin kode.', 'error');
+        }
+      });
+
+      btnShareWA.addEventListener('click', () => {
+        const text = `Tonton TV Digital Dunia Anti-CORS di GlobalTV Stream: ${window.location.href}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+      });
+
+      // =========================================================================
+      // 10. INISIALISASI AWAL
+      // =========================================================================
+      workerCodeBlock.textContent = CLOUDFLARE_WORKER_SCRIPT;
+      updateProxyUI();
+      renderHlsPresetButtons();
+      renderYtRegionPills();
+      applyYtFilters();
+      updateHlsCounts();
+
+      // Mulai di Tab 1 (TV Live Bebas CORS) dan putar KOMPASTV langsung di dalam aplikasi
+      if (visibleYtChannels.length) {
+        playYtChannel(visibleYtChannels[0], false);
+      }
+    })();
+  </script>
+</body>
+</html>
